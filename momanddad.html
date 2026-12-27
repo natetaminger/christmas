@@ -81,11 +81,11 @@ button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
     <canvas id="confetti"></canvas>
     <div class="card">
       <h2>Merry Christmas, Mom and Dad!</h2>
-      <p>Your gift was waiting at koko japanese pub, 24 N Orlando Ave. It took <span id="tries">1</span> to find it. Pick the one you want:</p>
-      <button class="pick" id="pickCard" aria-pressed="false"><b>A $100 koko gift card</b><span>Dinner at koko whenever you like, on Nate.</span></button>
-      <button class="pick" id="pickDinner" aria-pressed="false"><b>Dinner out with Nate and Hannah</b><span>Nate takes you both, and Hannah, to koko when Nate and Hannah visit.</span></button>
+      <p>Your gift was waiting at koko japanese pub, 24 N Orlando Ave. It took <span id="tries">1</span> to find it. This one is from Nate and Hannah together. Pick the one you want:</p>
+      <button class="pick" id="pickCard" aria-pressed="false"><b>A $100 koko gift card</b><span>Dinner at koko whenever you like, on Nate and Hannah.</span></button>
+      <button class="pick" id="pickDinner" aria-pressed="false"><b>Dinner out with Nate and Hannah</b><span>They take you both to koko when they visit. Or redeem it in Nashville instead.</span></button>
       <p id="picked" hidden></p>
-      <p class="love">Love, Nate</p>
+      <p class="love">Love, Nate and Hannah</p>
       <button class="btn" id="backBtn">Back to the map</button>
     </div>
   </section>
@@ -271,9 +271,9 @@ function openDoor(p){
 $('sheetBtn').onclick=e=>{$('sheet').hidden=true;if(e.currentTarget.dataset.gift)finale();else busy=false};
 $('startBtn').onclick=()=>{$('intro').hidden=true;busy=false;go([452,MM])};
 $('backBtn').onclick=()=>{$('finale').hidden=true;busy=false;hint('The gift is at koko. Tap koko to see it again, or keep exploring.')};
-function showPick(){const t={card:'a $100 koko gift card',dinner:'dinner at koko with Nate and Hannah'}[S.pick];
+function showPick(){const t={card:'a $100 koko gift card',dinner:'dinner out with Nate and Hannah, at koko or in Nashville'}[S.pick];
   $('pickCard').setAttribute('aria-pressed',S.pick==='card');$('pickDinner').setAttribute('aria-pressed',S.pick==='dinner');
-  $('picked').hidden=!t;if(t)$('picked').textContent='You picked '+t+'. Tell Nate so he can make it happen. You can still change your mind.'}
+  $('picked').hidden=!t;if(t)$('picked').textContent='You picked '+t+'. Tell Nate and Hannah so they can make it happen. You can still change your mind.'}
 $('pickCard').onclick=()=>{S.pick='card';showPick()};
 $('pickDinner').onclick=()=>{S.pick='dinner';showPick()};
 
