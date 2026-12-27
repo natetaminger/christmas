@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Turtle's Cocoa Beach gift hunt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: full-height canvas map, title strip on top, bottom sheet for each door, full card for the gift */
+  --ink:#16324a; --ocean:#1b9fb5; --sand:#f4e3b5; --santa:#d42f3d; --pine:#1e7a58; --paper:#fffaf0;
+  --display:'Fredoka',ui-rounded,'Avenir Next',system-ui,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--ink);font-family:var(--display);overflow:hidden;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:relative;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--ocean);overflow:hidden}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--santa);color:#fff;border-bottom:4px solid #fff}
+.hud h1{margin:0;font-size:1.05rem;font-weight:700;line-height:1.1;text-wrap:balance}
+.hud p{margin:0;font-size:.85rem;font-weight:600;white-space:nowrap;background:rgba(0,0,0,.18);padding:4px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+#map{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:pointer}
+.hint{margin:0;padding:9px 16px;background:var(--paper);font-size:.9rem;font-weight:500;text-align:center;border-top:3px solid var(--sand)}
+</style>
+<div id="app">
+  <header class="hud">
+    <h1>Santa Turtle's gift hunt</h1>
+    <p><span id="count">0</span> of 16 doors</p>
+  </header>
+  <canvas id="map" aria-label="Map of downtown Cocoa Beach. Tap a restaurant to send the turtle to its door."></canvas>
+  <p class="hint" id="hint">Tap a restaurant. The turtle waddles over and knocks.</p>
+
+<style>
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:22px 22px 0 0;padding:14px 16px 18px;box-shadow:0 -8px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet canvas{width:100%;max-width:320px;height:auto;align-self:center;border-radius:14px;background:#bfe6f2}
+.sheet .who{margin:0;font-weight:700;font-size:1.1rem}
+.sheet .ask{margin:0;font-size:.92rem;color:var(--pine);font-weight:600}
+.sheet .ans{margin:0;font-size:1.02rem;line-height:1.35}
+.btn{border:0;border-radius:14px;padding:13px 16px;font-weight:700;font-size:1rem;background:var(--ink);color:#fff}
+.btn.go{background:var(--santa)}
+</style>
+  <section class="sheet" id="sheet" hidden aria-live="polite">
+    <canvas id="door" width="640" height="440"></canvas>
+    <p class="who" id="who"></p>
+    <p class="ask">Turtle: “Knock knock! Is there a gift here for Mom and Dad?”</p>
+    <p class="ans" id="ans"></p>
+    <button class="btn" id="sheetBtn">Keep looking</button>
+  </section>
+
+<style>
+.cover{position:absolute;inset:0;background:rgba(22,50,74,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.card{position:relative;background:var(--paper);border-radius:22px;padding:22px 20px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.card h2{margin:0;font-size:1.6rem;line-height:1.1;color:var(--santa);text-wrap:balance}
+.card p{margin:0;line-height:1.4}
+.pick{text-align:left;border:3px solid var(--sand);background:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.pick b{font-size:1.08rem}
+.pick span{font-size:.9rem;opacity:.8}
+.pick[aria-pressed="true"]{border-color:var(--pine);background:#e6f5ec}
+#picked{font-weight:600;color:var(--pine)}
+.love{font-size:1.35rem;font-weight:700;color:var(--santa);text-align:right}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+  <section class="cover" id="intro">
+    <div class="card">
+      <h2>A turtle with a delivery problem</h2>
+      <p>Santa Turtle just swam ashore at the Minutemen Causeway beach access. Somewhere in downtown Cocoa Beach there is a gift for Mom and Dad, and he forgot which door it's behind.</p>
+      <p>Tap any restaurant and he'll waddle over and knock. Drag the map to look around.</p>
+      <button class="btn go" id="startBtn">Start the hunt</button>
+    </div>
+  </section>
+  <section class="cover" id="finale" hidden>
+    <canvas id="confetti"></canvas>
+    <div class="card">
+      <h2>Merry Christmas, Mom and Dad!</h2>
+      <p>Your gift was waiting at koko japanese pub, 24 N Orlando Ave. It took <span id="tries">1</span> to find it. Pick the one you want:</p>
+      <button class="pick" id="pickCard" aria-pressed="false"><b>A $100 koko gift card</b><span>Dinner at koko whenever you like, on Nate.</span></button>
+      <button class="pick" id="pickDinner" aria-pressed="false"><b>Dinner out with Nate and Hannah</b><span>Nate takes you both, and Hannah, to koko when Nate and Hannah visit.</span></button>
+      <p id="picked" hidden></p>
+      <p class="love">Love, Nate</p>
+      <button class="btn" id="backBtn">Back to the map</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const F="Fredoka, ui-rounded, system-ui, sans-serif";
+const W=520,H=1360,IW=76,IH=74;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+
+/* Streets as centre lines. v:1 runs north-south. "beach" is the walk along the sand. */
+const ST=[
+ {n:'ORLANDO AVE',v:1,x:232,a:70,b:1340},
+ {n:'ATLANTIC AVE',v:1,x:344,a:70,b:1340},
+ {n:'BREVARD AVE',v:1,x:123,a:70,b:1080},
+ {n:'beach',v:1,x:452,a:70,b:1080},
+ {n:'N 4TH ST',v:0,y:70,a:123,b:452},
+ {n:'N 3RD ST',v:0,y:270,a:123,b:452},
+ {n:'N 2ND ST',v:0,y:470,a:123,b:452},
+ {n:'N 1ST ST',v:0,y:670,a:123,b:452},
+ {n:'MINUTEMEN CSWY',v:0,y:880,a:44,b:492},
+ {n:'S 1ST ST',v:0,y:1080,a:123,b:452},
+];
+const MM=880;
+
+/* Places. an = point on the street, sp = doorstep the turtle stands on. */
+const P=[
+ {id:'fillin',name:['4TH STREET','FILLIN STATION'],x:138,y:90,an:[232,127],sp:[223,127],wall:'#f5f2e9',trim:'#c8232c',roof:'station',door:'#c8232c',sbg:'#c8232c',sfg:'#fff',host:'👨‍🍳',ex:'pump',
+  who:'4th Street Fillin Station',say:'We fill bellies here, not stockings. You are at the far north end of downtown, so turn around and head south.'},
+ {id:'slowlow',name:['SLOW & LOW','BAR-B-QUE'],x:138,y:176,an:[232,213],sp:[223,213],wall:'#7d4c2c',trim:'#3b2a20',roof:'gable',roofC:'#3b2a20',door:'#3b2a20',sbg:'#f2c14e',sfg:'#3b2a20',host:'🤠',ex:'smoke',
+  who:'Slow & Low Bar-B-Que',say:'Nothing in here but brisket, partner. Keep going south, way past 2nd Street.'},
+ {id:'pig',name:['THE PIG','& WHISTLE'],x:138,y:290,an:[232,327],sp:[223,327],wall:'#1f3d2e',trim:'#d9b44a',roof:'flat',door:'#7b1e1e',sbg:'#12271c',sfg:'#e8c45a',host:'💂',ex:'flag',
+  who:'The Pig & Whistle',say:'Sorry, love. Only fish and chips. Waddle south, there is a good lad.'},
+ {id:'jazzy',name:["JAZZY'S MAINELY",'LOBSTER'],x:138,y:376,an:[232,413],sp:[223,413],wall:'#c23a2e',trim:'#fff',roof:'gable',roofC:'#5b5f66',door:'#fff',sbg:'#fff',sfg:'#b02a20',host:'🦞',ex:'buoys',
+  who:"Jazzy's Mainely Lobster",say:'Just lobstah rolls, bub. Try farther south, past 1st Street.'},
+ {id:'surf',name:['CAFE','SURFINISTA'],x:138,y:690,an:[232,727],sp:[223,727],wall:'#57c4c0',trim:'#fff',roof:'flat',awn:'#ff7f6a',door:'#fff',sbg:'#fff',sfg:'#1d6f77',host:'🏄',ex:'board',
+  who:'Cafe Surfinista',say:'Only açaí bowls, dude. But you are SO close. Try the very next door to the south.'},
+ {id:'koko',name:['koko','japanese pub'],big1:1,x:138,y:786,an:[232,823],sp:[223,823],wall:'#23272c',trim:'#c99a5b',roof:'flat',door:'#b98248',sbg:'#23272c',sfg:'#fff',host:'👩‍🍳',ex:'koko',gift:1,
+  who:'koko japanese pub',say:'Irasshaimase! YES. We have been waiting for you all day, little turtle. Come in, come in!'},
+ {id:'simply',name:['SIMPLY','DELICIOUS'],x:250,y:490,an:[232,527],sp:[241,527],wall:'#ffe08a',trim:'#fff',roof:'gable',roofC:'#d9624a',door:'#3d8f7a',sbg:'#fff',sfg:'#b24a2f',host:'🧁',
+  who:'Simply Delicious Cafe & Bakery',say:'Only cinnamon rolls, sweetie. Keep heading south toward Minutemen Causeway.'},
+ {id:'brew',name:['COCOA BEACH','BREWING CO.'],x:250,y:576,an:[344,613],sp:[335,613],wall:'#f0c95c',trim:'#6b4a2b',roof:'gable',roofC:'#6b4a2b',door:'#6b4a2b',sbg:'#3a2a1a',sfg:'#f6d57a',host:'🍺',
+  who:'Cocoa Beach Brewing Company',say:'Only beer back here. You want Orlando Ave, one street to the west.'},
+ {id:'java',name:["JUICE 'N",'JAVA CAFE'],x:250,y:690,an:[232,727],sp:[241,727],wall:'#f39a4a',trim:'#fff',roof:'flat',awn:'#2e7d5b',door:'#7a3b12',sbg:'#fff',sfg:'#7a3b12',host:'☕',
+  who:"Juice 'N Java Cafe",say:'Nothing but lattes. Try a little farther south on Orlando Ave, across the street.'},
+ {id:'heidi',name:["HEIDI'S",'JAZZ CLUB'],x:250,y:786,an:[232,823],sp:[241,823],wall:'#f6f3ee',trim:'#1d2a55',roof:'flat',awn:'#1d2a55',door:'#1d2a55',sbg:'#1d2a55',sfg:'#ffd166',host:'🎷',ex:'note',
+  who:"Heidi's Jazz Club",say:'Nein, nein. Only jazz tonight. But I hear happy noises straight across the street…'},
+ {id:'coco',name:['COCONUTS','ON THE BEACH'],x:362,y:786,w:72,an:[390,880],sp:[390,871],wall:'#f6d77a',trim:'#2aa7a1',roof:'thatch',door:'#2aa7a1',sbg:'#fff',sfg:'#d2452f',host:'🥥',ex:'palm',
+  who:'Coconuts on the Beach',say:'A gift? Just live music and sandy toes here. Head west up Minutemen Causeway into downtown.'},
+ {id:'shack',name:['BEACH','SHACK'],x:362,y:900,w:72,an:[412,880],sp:[412,889],wall:'#8a6a4a',trim:'#4a5d6b',roof:'gable',roofC:'#4a5d6b',door:'#e9c46a',sbg:'#1d3557',sfg:'#fff',host:'🎸',
+  who:'Beach Shack',say:'Only the blues in here, friend. No gift. Go west on Minutemen to Orlando Ave.'},
+ {id:'tiny',name:['THE TINY','TURTLE'],x:34,y:900,an:[72,880],sp:[72,889],wall:'#2fb5a8',trim:'#b7d94c',roof:'flat',awn:'#f25c54',door:'#b7d94c',sbg:'#fff8e1',sfg:'#1b7d74',host:'🐢',ex:'umbrella',
+  who:'The Tiny Turtle',say:'Cousin!! No gift here, but go east to Orlando Ave and look just north of the corner.'},
+ {id:'sergio',name:["SERGIO'S",'TACOS'],x:138,y:990,an:[232,1027],sp:[223,1027],wall:'#f2b134',trim:'#1b998b',roof:'flat',awn:'#d7263d',door:'#1b998b',sbg:'#1b998b',sfg:'#fff',host:'🌮',
+  who:"Sergio's Tacos",say:'Solo tacos, amigo. Cross Minutemen Causeway and check the first door on your left.'},
+ {id:'squid',name:['SQUID LIPS','OVERWATER GRILL'],x:128,y:1226,w:86,an:[232,1263],sp:[223,1263],wall:'#c9a26b',trim:'#7a5a34',roof:'thatch',door:'#12355b',sbg:'#12355b',sfg:'#ffd166',host:'🦑',ex:'dock',
+  who:'Squid Lips Overwater Grill',say:'You swam all the way down here? No gift. It is back downtown, about two miles north.'},
+ {id:'snook',name:['THE FAT','SNOOK'],x:250,y:1226,an:[344,1263],sp:[335,1263],wall:'#e8eef0',trim:'#3f6c7d',roof:'gable',roofC:'#3f6c7d',door:'#3f6c7d',sbg:'#3f6c7d',sfg:'#fff',host:'🐟',
+  who:'The Fat Snook',say:'No gift, only very fancy fish. Head back north to downtown.'},
+];
+const HALL={name:['COCOA BEACH','CITY HALL'],x:138,y:900,wall:'#e6ddc8',trim:'#8c8573',roof:'flat',door:'#6d6656',sbg:'#6d6656',sfg:'#fff',ex:'pole'};
+
+/* ---------- routing along the streets ---------- */
+const IX=[];
+for(const v of ST)if(v.v)for(const h of ST)if(!h.v&&v.x>=h.a-.1&&v.x<=h.b+.1&&h.y>=v.a-.1&&h.y<=v.b+.1)IX.push([v.x,h.y]);
+const on=(s,p)=>s.v?Math.abs(p[0]-s.x)<.6&&p[1]>=s.a-.6&&p[1]<=s.b+.6:Math.abs(p[1]-s.y)<.6&&p[0]>=s.a-.6&&p[0]<=s.b+.6;
+function snap(p){let best=null,bd=1e9;for(const s of ST){const q=s.v?[s.x,clamp(p[1],s.a,s.b)]:[clamp(p[0],s.a,s.b),s.y];const d=dist(p,q);if(d<bd){bd=d;best=q}}return best}
+function route(A,B){
+  const N=[A,B,...IX],n=N.length,adj=N.map(()=>[]);
+  for(const s of ST){const ix=[];N.forEach((p,i)=>{if(on(s,p))ix.push(i)});ix.sort((i,j)=>s.v?N[i][1]-N[j][1]:N[i][0]-N[j][0]);
+    for(let k=1;k<ix.length;k++){const i=ix[k-1],j=ix[k],d=dist(N[i],N[j]);adj[i].push([j,d]);adj[j].push([i,d])}}
+  const D=Array(n).fill(1e9),prev=Array(n).fill(-1),done=Array(n).fill(false);D[0]=0;
+  for(let it=0;it<n;it++){let u=-1;for(let i=0;i<n;i++)if(!done[i]&&(u<0||D[i]<D[u]))u=i;if(u<0||D[u]>=1e9)break;done[u]=true;
+    for(const [j,d] of adj[u])if(D[u]+d<D[j]){D[j]=D[u]+d;prev[j]=u}}
+  if(D[1]>=1e9)return [B];
+  const out=[];for(let u=1;u>0;u=prev[u])out.unshift(N[u]);return out;
+}
+
+/* ---------- drawing helpers ---------- */
+function fit(c,txt,maxW,size,wt){c.font=wt+' '+size+'px '+F;const m=c.measureText(txt).width;if(m>maxW){size*=maxW/m;c.font=wt+' '+size+'px '+F}return size}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function palm(c,x,y,s){c.strokeStyle='#8a6238';c.lineWidth=2.2*s;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+3*s,y-9*s,x+1*s,y-18*s);c.stroke();
+  c.strokeStyle='#2f9e62';c.lineWidth=2.4*s;for(let i=0;i<6;i++){const a=-Math.PI/2+(i-2.5)*.62;c.beginPath();c.moveTo(x+s,y-18*s);c.quadraticCurveTo(x+s+Math.cos(a)*7*s,y-18*s+Math.sin(a)*7*s-2*s,x+s+Math.cos(a)*11*s,y-18*s+Math.sin(a)*8*s+3*s);c.stroke()}}
+
+function facade(c,p,x,y,w,h,open,showHost){
+  const u=w/76,rh=h*.22,by=y+rh,bh=h-rh;
+  c.save();c.lineJoin='round';
+  c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x+4*u,y+h-2*u,w-4*u,4*u);
+  c.fillStyle=p.wall;c.fillRect(x+2*u,by,w-4*u,bh);
+  if(p.id==='slowlow'||p.id==='shack'||p.id==='squid'){c.strokeStyle='rgba(0,0,0,.14)';c.lineWidth=.6*u;for(let i=1;i<7;i++){c.beginPath();c.moveTo(x+2*u,by+bh*i/7);c.lineTo(x+w-2*u,by+bh*i/7);c.stroke()}}
+  if(p.roof==='gable'){c.fillStyle=p.roofC;c.beginPath();c.moveTo(x-3*u,by+2*u);c.lineTo(x+w/2,y);c.lineTo(x+w+3*u,by+2*u);c.closePath();c.fill()}
+  else if(p.roof==='thatch'){c.fillStyle='#c79a4b';c.beginPath();c.moveTo(x-5*u,by+4*u);c.lineTo(x+w*.2,y);c.lineTo(x+w*.8,y);c.lineTo(x+w+5*u,by+4*u);c.closePath();c.fill();
+    c.strokeStyle='#9a7330';c.lineWidth=.8*u;for(let i=0;i<=14;i++){const fx=x-5*u+(w+10*u)*i/14;c.beginPath();c.moveTo(fx,by+4*u);c.lineTo(fx+(i-7)*.25*u,by-1*u+Math.abs(i-7)*.2*u);c.stroke()}}
+  else if(p.roof==='station'){c.fillStyle='#fff';c.fillRect(x-5*u,by-7*u,w+10*u,8*u);c.fillStyle=p.trim;c.fillRect(x-5*u,by-3.5*u,w+10*u,2.2*u);c.fillStyle='#b9bcc2';c.fillRect(x+w+1*u,by,2*u,bh);c.fillRect(x-3*u,by,2*u,bh)}
+  else{c.fillStyle=p.trim;c.fillRect(x,by-4*u,w,5.5*u)}
+  // sign
+  const sx=x+w*.07,sy=by+bh*.07,sw=w*.86,sh=bh*.37;
+  c.fillStyle=p.sbg;rr(c,sx,sy,sw,sh,2.5*u);c.fill();
+  if(p.sbg===p.wall){c.strokeStyle=p.trim;c.lineWidth=.8*u;c.stroke()}
+  c.fillStyle=p.sfg;c.textAlign='center';c.textBaseline='middle';
+  const f1=p.big1?.6:.46,f2=p.big1?.3:.46;
+  fit(c,p.name[0],sw*.92,sh*f1,p.big1?'600':'700');c.fillText(p.name[0],x+w/2,sy+sh*(p.big1?.36:.29));
+  fit(c,p.name[1],sw*.92,sh*f2,p.big1?'500':'700');c.fillText(p.name[1],x+w/2,sy+sh*(p.big1?.78:.73));
+  // door and windows
+  const dw=w*.2,dh=bh*.44,dx=x+w/2-dw/2,dy=y+h-dh;
+  c.fillStyle='rgba(255,255,255,.85)';const wy=dy+dh*.08,wh=dh*.52,ww=w*.22;
+  for(const wx of [x+w*.09,x+w*.69]){c.fillStyle='#cfeaf2';c.fillRect(wx,wy,ww,wh);c.strokeStyle=p.trim;c.lineWidth=1*u;c.strokeRect(wx,wy,ww,wh);c.beginPath();c.moveTo(wx+ww/2,wy);c.lineTo(wx+ww/2,wy+wh);c.stroke()}
+  if(p.awn){const ay=dy-bh*.1,ah=bh*.09;for(let i=0;i<10;i++){c.fillStyle=i%2?'#fff':p.awn;c.fillRect(x+w*.05+w*.09*i,ay,w*.09,ah)}}
+  if(open){const g=c.createRadialGradient(dx+dw/2,dy+dh*.6,1,dx+dw/2,dy+dh*.6,dh);g.addColorStop(0,'#ffd98a');g.addColorStop(1,'#6b3d17');c.fillStyle=g;c.fillRect(dx,dy,dw,dh);
+    c.fillStyle=p.door;c.beginPath();c.moveTo(dx,dy);c.lineTo(dx-dw*.45,dy+dh*.06);c.lineTo(dx-dw*.45,dy+dh);c.lineTo(dx,dy+dh);c.closePath();c.fill();
+    if(showHost){c.font=(dh*.62)+'px '+F;c.textBaseline='alphabetic';c.fillText(p.host,dx+dw/2,dy+dh*.92)}}
+  else{c.fillStyle=p.door;c.fillRect(dx,dy,dw,dh);c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=.6*u;c.strokeRect(dx,dy,dw,dh);
+    c.strokeStyle='#1e7a58';c.lineWidth=1.6*u;c.beginPath();c.arc(dx+dw/2,dy+dh*.36,2.6*u,0,7);c.stroke();c.fillStyle='#d42f3d';c.beginPath();c.arc(dx+dw/2,dy+dh*.36+2.6*u,1*u,0,7);c.fill()}
+  // one detail per place
+  const e=p.ex,gy=y+h;
+  if(e==='koko'){c.fillStyle=p.trim;for(let i=0;i<5;i++)c.fillRect(x+w*.7+i*4*u,dy+dh*.72,2*u,dh*.28);
+    if(!open||true){c.fillStyle='#2b3f7a';for(let i=0;i<3;i++)c.fillRect(dx+i*dw/3+.4*u,dy,dw/3-.8*u,dh*.26)}
+    c.strokeStyle='#555';c.lineWidth=.4*u;c.beginPath();c.moveTo(x+2*u,by+1*u);c.quadraticCurveTo(x+w/2,by+6*u,x+w-2*u,by+1*u);c.stroke();
+    for(let i=0;i<=8;i++){const tt=i/8,lx=x+2*u+(w-4*u)*tt,ly=by+1*u+10*u*tt*(1-tt);c.fillStyle='#ffd166';c.beginPath();c.arc(lx,ly,1*u,0,7);c.fill()}
+    c.strokeStyle='#b98248';c.lineWidth=1.6*u;c.beginPath();c.moveTo(x+5*u,gy-6*u);c.lineTo(x+19*u,gy-6*u);c.moveTo(x+3*u,gy-2.5*u);c.lineTo(x+21*u,gy-2.5*u);c.moveTo(x+8*u,gy-6*u);c.lineTo(x+6*u,gy);c.moveTo(x+16*u,gy-6*u);c.lineTo(x+18*u,gy);c.stroke()}
+  if(e==='pump'){c.fillStyle='#c8232c';rr(c,x+w*.36,gy-13*u,5*u,13*u,1*u);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x+w*.36+2.5*u,gy-15*u,2.6*u,0,7);c.fill();c.strokeStyle='#c8232c';c.lineWidth=.7*u;c.stroke()}
+  if(e==='buoys'){['#ffd166','#2aa7a1','#fff'].forEach((col,i)=>{c.fillStyle=col;rr(c,x+w*.64+i*5*u,dy-9*u,3.2*u,6*u,1.4*u);c.fill()})}
+  if(e==='flag'){const fx=x+w-13*u,fy=y+1*u;c.fillStyle='#1d3c8f';c.fillRect(fx,fy,12*u,8*u);c.strokeStyle='#fff';c.lineWidth=2*u;c.beginPath();c.moveTo(fx,fy+4*u);c.lineTo(fx+12*u,fy+4*u);c.moveTo(fx+6*u,fy);c.lineTo(fx+6*u,fy+8*u);c.stroke();c.strokeStyle='#c8232c';c.lineWidth=1*u;c.stroke()}
+  if(e==='palm')palm(c,x+w-5*u,gy,1.5*u);
+  if(e==='note'){c.fillStyle='#d9a400';c.font='700 '+(11*u)+'px '+F;c.fillText('♪',x+w*.88,by-6*u)}
+  if(e==='umbrella'){c.strokeStyle='#555';c.lineWidth=.8*u;c.beginPath();c.moveTo(x+8*u,gy);c.lineTo(x+8*u,gy-12*u);c.stroke();c.fillStyle='#f25c54';c.beginPath();c.arc(x+8*u,gy-12*u,7*u,Math.PI,0);c.fill()}
+  if(e==='board'){c.save();c.translate(x+w-6*u,gy-9*u);c.rotate(.18);c.fillStyle='#ffd166';c.beginPath();c.ellipse(0,0,2.6*u,9*u,0,0,7);c.fill();c.strokeStyle='#ff7f6a';c.lineWidth=.8*u;c.beginPath();c.moveTo(0,-8*u);c.lineTo(0,8*u);c.stroke();c.restore()}
+  if(e==='smoke'){c.fillStyle='rgba(120,120,120,.55)';[[0,0,3],[3,-5,4],[-1,-11,5]].forEach(q=>{c.beginPath();c.arc(x+w*.8+q[0]*u,y+2*u+q[1]*u,q[2]*u,0,7);c.fill()})}
+  if(e==='dock'){c.fillStyle='#7a5a34';for(let i=0;i<5;i++)c.fillRect(x-14*u+i*4*u,gy-3*u,2*u,6*u);c.fillRect(x-16*u,gy-5*u,22*u,2.4*u)}
+  if(e==='pole'){c.strokeStyle='#777';c.lineWidth=.8*u;c.beginPath();c.moveTo(x+w-7*u,gy);c.lineTo(x+w-7*u,y);c.stroke();c.fillStyle='#c8232c';c.fillRect(x+w-7*u,y,8*u,2.5*u);c.fillStyle='#fff';c.fillRect(x+w-7*u,y+2.5*u,8*u,2.5*u)}
+  c.restore();
+}
+
+function turtle(c,x,y,ang,t,moving){
+  const sw=moving?Math.sin(t*11)*.5:Math.sin(t*2)*.08;
+  c.save();c.translate(x,y);
+  c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(1,3,13,9,ang,0,7);c.fill();
+  c.rotate(ang);
+  c.fillStyle='#58b368';
+  [[8,-8,-.9+sw],[8,8,.9-sw],[-8,-7,-2.3-sw*.6],[-8,7,2.3+sw*.6]].forEach(f=>{c.save();c.translate(f[0],f[1]);c.rotate(f[2]);c.beginPath();c.ellipse(4,0,6.5,2.8,0,0,7);c.fill();c.restore()});
+  c.beginPath();c.moveTo(-10,0);c.lineTo(-15,-1.5);c.lineTo(-15,1.5);c.closePath();c.fill();
+  c.beginPath();c.arc(14,0,5,0,7);c.fill();
+  c.fillStyle='#2e7d4f';c.beginPath();c.ellipse(0,0,11.5,9.5,0,0,7);c.fill();
+  c.fillStyle='#3f9c63';c.beginPath();c.ellipse(0,0,6,5,0,0,7);c.fill();
+  c.strokeStyle='#22633d';c.lineWidth=.9;for(let i=0;i<6;i++){const a=i*Math.PI/3;c.beginPath();c.moveTo(Math.cos(a)*6,Math.sin(a)*5);c.lineTo(Math.cos(a)*11.5,Math.sin(a)*9.5);c.stroke()}
+  c.fillStyle='#16324a';c.beginPath();c.arc(16,-2.2,.9,0,7);c.arc(16,2.2,.9,0,7);c.fill();
+  c.restore();
+  // Santa hat stays upright on the head
+  const hx=x+Math.cos(ang)*13,hy=y+Math.sin(ang)*13;
+  c.fillStyle='#d42f3d';c.beginPath();c.moveTo(hx-5,hy-2);c.quadraticCurveTo(hx-1,hy-15,hx+8,hy-12);c.quadraticCurveTo(hx+4,hy-8,hx+5,hy-2);c.closePath();c.fill();
+  c.fillStyle='#fff';rr(c,hx-6.5,hy-3.5,13,3.6,1.8);c.fill();c.beginPath();c.arc(hx+8.5,hy-12,2.4,0,7);c.fill();
+}
+
+/* ---------- game state ---------- */
+const cv=document.getElementById('map'),c=cv.getContext('2d');
+const T={x:500,y:MM,ang:Math.PI,path:[],target:null,knock:null,kt:0};
+const cam={x:0,y:0,s:1,vw:340,vh:600},pan={x:0,y:0};
+const S={k:[],found:false,pick:null,tries:0};
+let busy=true,time=0,last=0;
+const $=id=>document.getElementById(id);
+
+function size(){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;cam.s=w/340;cam.vw=340;cam.vh=h/cam.s}
+addEventListener('resize',size);
+
+function go(pt,place){const A=snap([T.x,T.y]),B=place?place.an:snap(pt);T.path=[A,...route(A,B)];if(place)T.path.push(place.sp);T.target=place||null;T.knock=null;pan.x=pan.y=0}
+function hud(){$('count').textContent=S.k.length}
+function hint(s){$('hint').textContent=s}
+
+function openDoor(p){
+  if(!S.k.includes(p.id)){S.k.push(p.id);S.tries=S.k.length}
+  if(p.gift&&!S.found){S.found=true;S.tries=S.k.length}
+  hud();busy=true;
+  const d=$('door'),g=d.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,640,440);
+  g.fillStyle='#bfe6f2';g.fillRect(0,0,640,440);g.fillStyle='#d9cfae';g.fillRect(0,380,640,60);
+  facade(g,p,90,30,460,360,true,true);
+  g.save();g.translate(170,392);g.scale(3.2,3.2);turtle(g,0,0,-.5,0,false);g.restore();
+  $('who').textContent=p.who;$('ans').textContent='“'+p.say+'”';
+  const b=$('sheetBtn');b.textContent=p.gift?'Open the gift':'Keep looking';b.className=p.gift?'btn go':'btn';b.dataset.gift=p.gift?1:'';
+  $('sheet').hidden=false;b.focus({preventScroll:true});
+  hint(p.gift?'You found it!':p.say);
+}
+$('sheetBtn').onclick=e=>{$('sheet').hidden=true;if(e.currentTarget.dataset.gift)finale();else busy=false};
+$('startBtn').onclick=()=>{$('intro').hidden=true;busy=false;go([452,MM])};
+$('backBtn').onclick=()=>{$('finale').hidden=true;busy=false;hint('The gift is at koko. Tap koko to see it again, or keep exploring.')};
+function showPick(){const t={card:'a $100 koko gift card',dinner:'dinner at koko with Nate and Hannah'}[S.pick];
+  $('pickCard').setAttribute('aria-pressed',S.pick==='card');$('pickDinner').setAttribute('aria-pressed',S.pick==='dinner');
+  $('picked').hidden=!t;if(t)$('picked').textContent='You picked '+t+'. Tell Nate so he can make it happen. You can still change your mind.'}
+$('pickCard').onclick=()=>{S.pick='card';showPick()};
+$('pickDinner').onclick=()=>{S.pick='dinner';showPick()};
+
+let conf=[];
+function finale(){busy=true;$('tries').textContent=S.tries===1?'just 1 knock':S.tries+' knocks';showPick();$('finale').hidden=false;
+  const k=$('confetti');k.width=k.clientWidth;k.height=k.clientHeight;
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)conf=Array.from({length:90},()=>({x:Math.random()*k.width,y:-Math.random()*k.height,v:60+Math.random()*120,r:3+Math.random()*4,a:Math.random()*7,c:['#d42f3d','#1e7a58','#ffd166','#fff','#1b9fb5'][Math.random()*5|0]}))}
+
+/* ---------- input: tap to walk, drag to look around ---------- */
+let pd=null;
+cv.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y,drag:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(!pd.drag&&Math.hypot(dx,dy)>8)pd.drag=true;if(pd.drag){pan.x=pd.px-dx/cam.s;pan.y=pd.py-dy/cam.s}});
+cv.addEventListener('pointerup',e=>{if(!pd)return;const was=pd;pd=null;if(was.drag||busy)return;
+  const r=cv.getBoundingClientRect(),wx=(e.clientX-r.left)/cam.s+cam.x,wy=(e.clientY-r.top)/cam.s+cam.y;
+  const p=P.find(q=>wx>=q.x-5&&wx<=q.x+(q.w||IW)+5&&wy>=q.y-5&&wy<=q.y+IH+5);
+  if(p){if(dist([T.x,T.y],p.sp)<2){T.knock=p;T.kt=.6}else go(null,p);hint('Off to '+p.who+'…')}else go([wx,wy])});
+cv.addEventListener('pointercancel',()=>{pd=null});
+
+/* ---------- world drawing ---------- */
+const PALMS=[[30,60],[60,250],[40,470],[66,640],[170,520],[196,610],[150,580],[380,140],[420,330],[386,540],[410,700],[300,150],[280,350],[300,380],[384,1000],[420,1040],[60,1040],[290,960],[300,1020],[60,150],[400,1290],[190,1180],[290,1180],[390,420],[270,120]];
+function label(txt,x,y,rot,size,col){c.save();c.translate(x,y);if(rot)c.rotate(-Math.PI/2);c.font='700 '+size+'px '+F;c.fillStyle=col||'rgba(255,255,255,.92)';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,.5);c.restore()}
+function sign(x,y,lines){const w=lines.reduce((m,l)=>Math.max(m,l.length),0)*3.5+8,h=lines.length*7+4;c.fillStyle='#777';c.fillRect(x-.8,y,1.6,h+9);c.fillStyle='#1c6fb0';rr(c,x-w/2,y,w,h,2);c.fill();c.strokeStyle='#fff';c.lineWidth=.7;c.stroke();lines.forEach((l,i)=>label(l,x,y+5.5+i*7,0,5.6))}
+
+function world(){
+  c.fillStyle='#dfe8c0';c.fillRect(0,0,W,H);
+  // Banana River on the west, wider down by Squid Lips
+  c.fillStyle='#4fb3c8';c.fillRect(0,0,28,H);c.beginPath();c.moveTo(28,1150);c.quadraticCurveTo(120,1170,122,1250);c.lineTo(122,H);c.lineTo(28,H);c.closePath();c.fill();
+  c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;for(let y=30;y<H;y+=70){const o=Math.sin(time*1.4+y)*2;c.beginPath();c.moveTo(6+o,y);c.quadraticCurveTo(11+o,y-3,16+o,y);c.stroke()}
+  label('BANANA RIVER',14,560,1,7.5);label('BANANA RIVER',70,1320,0,7.5);
+  // sand and ocean on the east
+  c.fillStyle='#f4e3b5';c.fillRect(436,0,W-436,H);
+  const fo=Math.sin(time*1.2)*3;c.fillStyle='#1b9fb5';c.fillRect(478+fo,0,W,H);c.fillStyle='#7fd3de';c.fillRect(474+fo,0,5,H);c.fillStyle='rgba(255,255,255,.85)';c.fillRect(472+fo,0,2.5,H);
+  label('ATLANTIC OCEAN',504,470,1,8);label('ATLANTIC OCEAN',504,1150,1,8);
+  // squished stretch between downtown and the south end
+  c.fillStyle='#cdd8ad';c.beginPath();c.moveTo(28,1128);for(let x=28;x<=436;x+=12)c.lineTo(x+6,1128+((x/12|0)%2?7:0));c.lineTo(436,1172);for(let x=436;x>=28;x-=12)c.lineTo(x-6,1172-((x/12|0)%2?7:0));c.closePath();c.fill();
+  // roads
+  c.fillStyle='#868c95';
+  c.fillRect(0,MM-13,436,26);
+  for(const s of ST){if(s.n==='beach')continue;if(s.v)c.fillRect(s.x-15,s.a-12,30,s.b-s.a+32);else if(s.y!==MM)c.fillRect(s.a-15,s.y-12,436-s.a+15,24)}
+  // boardwalks to the beach, footprints along the sand
+  for(const s of ST)if(!s.v){c.fillStyle='#b98b5a';c.fillRect(436,s.y-(s.y===MM?8:5),s.y===MM?40:20,s.y===MM?16:10);c.strokeStyle='#96693c';c.lineWidth=.6;for(let x=438;x<(s.y===MM?476:456);x+=4){c.beginPath();c.moveTo(x,s.y-(s.y===MM?8:5));c.lineTo(x,s.y+(s.y===MM?8:5));c.stroke()}}
+  c.fillStyle='rgba(150,110,60,.35)';for(let y=84;y<1076;y+=12){c.beginPath();c.ellipse(452+(y/12%2?2:-2),y,1.4,2.4,0,0,7);c.fill()}
+  // lane dashes
+  c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1;c.setLineDash([7,7]);
+  for(const s of ST){if(s.n==='beach')continue;c.beginPath();if(s.v){c.moveTo(s.x,s.a);c.lineTo(s.x,s.b+20)}else{c.moveTo(s.y===MM?0:s.a,s.y);c.lineTo(436,s.y)}c.stroke()}
+  c.setLineDash([]);
+  // street names
+  for(const s of ST)if(!s.v){label(s.n,176,s.y+5.5,0,6.6);label(s.n,s.y===MM?290:398,s.y+5.5,0,6.6)}
+  label('MINUTEMEN CSWY',70,MM-6,0,6.2);
+  for(const y of [170,370,570,775])['ORLANDO','ATLANTIC','BREVARD'].forEach((n,i)=>label('N '+n+' AVE',[232,344,123][i]-6,y,1,6.6));
+  for(const y of [985])['ORLANDO','ATLANTIC','BREVARD'].forEach((n,i)=>label('S '+n+' AVE',[232,344,123][i]-6,y,1,6.6));
+  label('S ORLANDO AVE',226,1300,1,6.6);label('S ATLANTIC AVE',338,1300,1,6.6);
+  // A1A shields and one-way arrows: Orlando runs south, Atlantic runs north
+  for(const y of [230,630,950]){for(const [x,a] of [[232,'↓'],[344,'↑']]){c.fillStyle='#fff';rr(c,x+2,y-5,11,10,2.5);c.fill();label('A1A',x+7.5,y,0,4.6,'#16324a');label(a,x+7.5,y+13,0,9)}}
+  label('≈ 2 MILES',176,1150,0,8,'#6f7d4a');label('SQUISHED',288,1150,0,8,'#6f7d4a');label('TO FIT',398,1150,0,8,'#6f7d4a');
+  // beach life
+  [[462,150,'#f25c54'],[458,350,'#ffd166'],[464,560,'#2aa7a1'],[460,760,'#f25c54'],[462,990,'#ffd166']].forEach(q=>{c.fillStyle='#fff';c.fillRect(q[0]-6,q[1]+2,12,6);c.fillStyle=q[2];c.beginPath();c.arc(q[0],q[1],6,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=.8;for(let i=0;i<4;i++){c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(q[0]+Math.cos(i*.785)*6,q[1]+Math.sin(i*.785)*6);c.moveTo(q[0],q[1]);c.lineTo(q[0]-Math.cos(i*.785)*6,q[1]-Math.sin(i*.785)*6);c.stroke()}});
+  // lifeguard tower by the main access
+  c.fillStyle='#fff';c.fillRect(456,832,14,11);c.fillStyle='#d42f3d';c.beginPath();c.moveTo(454,832);c.lineTo(463,825);c.lineTo(472,832);c.closePath();c.fill();c.strokeStyle='#8a6238';c.lineWidth=1.2;c.beginPath();c.moveTo(458,843);c.lineTo(456,852);c.moveTo(468,843);c.lineTo(470,852);c.stroke();
+  for(const s of ST)if(!s.v&&s.y!==MM)sign(446,s.y-34,['BEACH','ACCESS']);
+  sign(448,MM+14,['MINUTEMEN','BEACH ACCESS']);
+  for(const q of PALMS)palm(c,q[0],q[1],1);
+  for(const [x,y] of [[396,470-150],[396,1200]]){} // (dune blocks stay open)
+  facade(c,HALL,HALL.x,HALL.y,IW,IH,false);
+  for(const p of P){const w=p.w||IW;facade(c,p,p.x,p.y,w,IH,false);
+    const k=S.k.includes(p.id);
+    if(k){c.fillStyle=p.gift?'#1e7a58':'#16324a';c.beginPath();c.arc(p.x+w-3,p.y+5,6.5,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=1;c.stroke();label(p.gift?'🎁':'✕',p.x+w-3,p.y+5,0,p.gift?7.5:8)}
+    else{const r=4+Math.sin(time*4+p.x)*1.5;c.strokeStyle='#d42f3d';c.lineWidth=1.6;c.beginPath();c.arc(p.sp[0],p.sp[1],r,0,7);c.stroke();c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.arc(p.sp[0],p.sp[1],1.6,0,7);c.fill()}}
+}
+
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;time+=dt;
+  // move
+  let moving=false;
+  if(T.path.length){moving=true;let step=115*dt;while(step>0&&T.path.length){const q=T.path[0],d=dist([T.x,T.y],q);if(d<=step){T.x=q[0];T.y=q[1];step-=d;T.path.shift()}else{T.ang=Math.atan2(q[1]-T.y,q[0]-T.x);T.x+=(q[0]-T.x)/d*step;T.y+=(q[1]-T.y)/d*step;step=0}}
+    if(!T.path.length&&T.target){T.knock=T.target;T.kt=.75;T.ang=Math.atan2(T.target.y+IH/2-T.y,T.target.x+(T.target.w||IW)/2-T.x);T.target=null}}
+  if(T.knock&&!busy){T.kt-=dt;if(T.kt<=0){const p=T.knock;T.knock=null;openDoor(p)}}
+  // camera
+  const tx=clamp(T.x-cam.vw/2+pan.x,0,W-cam.vw),ty=clamp(T.y-cam.vh*.45+pan.y,0,Math.max(0,H-cam.vh));
+  cam.x+=(tx-cam.x)*Math.min(1,dt*6);cam.y+=(ty-cam.y)*Math.min(1,dt*6);
+  const d=devicePixelRatio||1;c.setTransform(d*cam.s,0,0,d*cam.s,-cam.x*d*cam.s,-cam.y*d*cam.s);
+  world();
+  turtle(c,T.x,T.y,T.ang,time,moving);
+  if(T.knock){c.fillStyle='#fff';rr(c,T.x-30,T.y-38,60,16,8);c.fill();c.strokeStyle='#16324a';c.lineWidth=1;c.stroke();label('Knock knock!',T.x,T.y-30,0,8,'#16324a')}
+  // confetti
+  if(conf.length&&!$('finale').hidden){const k=$('confetti'),g=k.getContext('2d');g.clearRect(0,0,k.width,k.height);for(const q of conf){q.y+=q.v*dt;q.a+=dt*4;if(q.y>k.height+10)q.y=-10;g.fillStyle=q.c;g.save();g.translate(q.x+Math.sin(q.a)*8,q.y);g.rotate(q.a);g.fillRect(-q.r,-q.r/2,q.r*2,q.r);g.restore()}}
+  requestAnimationFrame(frame);
+}
+
+function start(dta){
+  if(dta&&dta.k){Object.assign(S,dta.s||{});S.k=dta.k;if(dta.t){T.x=dta.t[0];T.y=dta.t[1]}$('intro').hidden=true;busy=false;hud();if(S.found)hint('The gift is at koko. Tap koko to see it again.')}
+  size();cam.x=clamp(T.x-cam.vw/2,0,W-cam.vw);cam.y=clamp(T.y-cam.vh*.45,0,Math.max(0,H-cam.vh));
+  requestAnimationFrame(frame);
+}
+start({});
+</script>
+</body>
+</html>
