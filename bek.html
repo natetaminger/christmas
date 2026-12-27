@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bek hosts Christmas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Snowy night: a plain dark house on a navy sky that gets brighter with every decoration; red and gold carry the chrome. */
+  --night:#0c1838; --night-deep:#081028; --snow:#f4f8ff; --dim:rgba(244,248,255,.68);
+  --red:#e0424a; --green:#2aa06c; --gold:#ffd35c;
+  --display:'Mountains of Christmas','Georgia',serif; --body:'Nunito Sans',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--snow);font-family:var(--body);font-size:15px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:10px 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--red);border-bottom:4px solid var(--gold)}
+h1{font-family:var(--display);font-weight:700;font-size:28px;line-height:1;margin:0;color:#fff}
+.block{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.85);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.block b{display:block;color:#fff;font-size:14px;letter-spacing:.02em;text-transform:none}
+</style>
+<header>
+  <h1>Bek hosts Christmas</h1>
+  <div class="block"><span id="n">0</span> of 15 up<b id="piece">Not ready yet</b></div>
+</header>
+
+<style>
+main{flex:1;min-height:0;position:relative;touch-action:manipulation;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#intro{position:absolute;left:16px;right:16px;top:14px;max-width:440px;margin:0 auto;background:var(--snow);color:#1a2340;border-radius:16px;padding:16px 18px 18px;box-shadow:0 12px 30px rgba(0,0,0,.45);border-top:8px solid var(--green)}
+#intro h2{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;margin:0 0 8px;color:var(--red)}
+#intro p{margin:0 0 12px;font-size:16px}
+#go{font:800 17px var(--body);color:#fff;background:var(--green);border:0;border-radius:999px;padding:13px 18px;width:100%;cursor:pointer}
+</style>
+<main id="stage" aria-label="The house. Tap to hang the swinging decoration.">
+  <canvas id="site"></canvas>
+  <div id="intro">
+    <h2>Oh no, Bek!</h2>
+    <p>You've been picked to host Christmas next year. You just bought the house, and it is not ready for the holidays.</p>
+    <p><strong>Hang all 15 decorations before the family shows up.</strong> Each one swings in from above. Tap when it lines up with its spot.</p>
+    <button id="go" type="button">Start decorating</button>
+  </div>
+</main>
+
+<style>
+footer{background:var(--night-deep);border-top:4px solid var(--green);padding:12px 16px 16px}
+#controls{display:flex;flex-direction:column;gap:9px;max-width:520px;margin:0 auto}
+#punch{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(15,1fr);gap:5px}
+#punch li{height:12px;border-radius:999px;background:rgba(244,248,255,.18)}
+#punch li.now{background:var(--gold)}
+#punch li.ok:nth-child(odd){background:var(--red)}
+#punch li.ok:nth-child(even){background:var(--green)}
+#msg{margin:0;min-height:2.9em;font-weight:600}
+#drop{font:800 17px var(--body);color:#3a2a00;background:var(--gold);border:0;border-radius:999px;padding:14px;width:100%;cursor:pointer}
+#drop:active,#go:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
+</style>
+<footer>
+  <div id="controls">
+    <ol id="punch" aria-label="Decorations hung"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+    <p id="msg" aria-live="polite">Dark windows, bare door, empty yard. There's work to do.</p>
+    <button id="drop" type="button">Hang it</button>
+  </div>
+
+<style>
+#reveal{max-width:520px;margin:0 auto;animation:up .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 2px}
+#reveal h2{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;margin:0 0 10px;text-wrap:balance}
+.card{background:var(--snow);color:#1a2340;border-radius:14px;border-left:10px solid var(--red);padding:12px 14px;margin:0 0 10px}
+.card strong{display:block;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.05;color:var(--red)}
+.sign{margin:0 0 12px;font-family:var(--display);font-weight:700;font-size:22px}
+#again{font:800 13px var(--body);color:var(--snow);background:none;border:2px solid var(--dim);border-radius:999px;padding:9px 16px;cursor:pointer}
+</style>
+  <section id="reveal" hidden>
+    <p class="eyebrow" id="time">Ready for guests</p>
+    <h2>This house is ready. Now for the real one.</h2>
+    <div class="card">
+      <strong>$60 Lowe's gift card</strong>
+      <span>To get the new place holiday-ready before next Christmas. Lights, paint, a nursery project, your call.</span>
+    </div>
+    <p class="sign">Merry Christmas, Bek. Love, Nate</p>
+    <button id="again" type="button">Decorate again</button>
+  </section>
+</footer>
+
+<script>
+const cv=document.getElementById('site'),ctx=cv.getContext('2d');
+const RED='#e0424a',GREEN='#1f8a5b',GOLD='#ffd35c',WHITE='#f4f8ff';
+const BULBS=['#ff5d66','#ffd35c','#5fe39a','#7cc8ff'];
+let W=1,H=1,S=1,ox=0,oy=0,dpr=1;
+
+function fit(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  const r=cv.getBoundingClientRect();
+  W=Math.max(1,r.width);H=Math.max(1,r.height);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  S=Math.min(W/520,H/420);
+  ox=(W-360*S)/2;oy=(H-420*S)/2+8*S;
+}
+function path(pts,close){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(close!==false)ctx.closePath()}
+function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function glow(x,y,r,c,a,blur){ctx.save();ctx.globalAlpha*=a;ctx.shadowColor=c;ctx.shadowBlur=(blur||12)*dpr;dot(x,y,r,c);ctx.restore()}
+function line(a,b,c,d,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+function star(x,y,R,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}ctx.closePath()}
+function tw(now,i){return .62+.38*Math.sin(now/260+i*1.7)}
+function bow(x,y,s){ctx.fillStyle=RED;path([[x,y],[x-s,y-s*.7],[x-s,y+s*.7]]);ctx.fill();path([[x,y],[x+s,y-s*.7],[x+s,y+s*.7]]);ctx.fill();dot(x,y,s*.38,'#b82d35')}
+
+function house(){
+  box(-700,380,1800,900,'#dfe8fa');
+  ctx.fillStyle='#eef3ff';ctx.beginPath();ctx.ellipse(180,384,330,14,0,0,7);ctx.fill();
+  box(232,150,26,50,'#8f5a45');box(228,144,34,7,WHITE);
+  ctx.fillStyle='#6f2a31';path([[55,230],[180,140],[305,230]]);ctx.fill();
+  ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=WHITE;ctx.lineWidth=8;path([[57,229],[180,141],[303,229]],false);ctx.stroke();
+  box(75,230,210,130,'#eadfcd');box(60,360,240,20,'#8793a8');
+  box(160,290,40,70,'#7b4a2e');dot(192,330,2.4,GOLD);
+  for(const x of [95,220]){box(x,262,45,45,'#18233f');ctx.strokeStyle=WHITE;ctx.lineWidth=3;ctx.strokeRect(x,262,45,45);line(x+22.5,262,x+22.5,307,WHITE,2);line(x,284.5,x+45,284.5,WHITE,2)}
+  dot(180,196,15,'#18233f');ctx.strokeStyle=WHITE;ctx.lineWidth=3;ctx.beginPath();ctx.arc(180,196,15,0,7);ctx.stroke();
+}
+
+const P=[
+  {name:'Door wreath',b:[162,292,36,38],note:'Wreath is on the door. Now it looks like somebody lives here.',draw(m){
+    ctx.strokeStyle=GREEN;ctx.lineWidth=7;ctx.beginPath();ctx.arc(180,310,10,0,7);ctx.stroke();
+    ctx.strokeStyle='#2fb37a';ctx.lineWidth=2;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(180,310,10,0,7);ctx.stroke();ctx.setLineDash([]);
+    dot(172,304,2,RED);dot(189,307,2,RED);dot(175,318,2,RED);bow(180,321,6);
+  }},
+  {name:'Door lanterns',b:[146,296,68,22],note:'Lanterns lit on both sides of the door.',draw(m){
+    for(const x of [152,208]){box(x-4,298,8,3,'#2a3350');box(x-4,301,8,12,'#3a2a12');glow(x,307,3.4,'#ffb347',tw(m.now,x),12);ctx.strokeStyle='#2a3350';ctx.lineWidth=1.5;ctx.strokeRect(x-4,301,8,12);box(x-5,313,10,2.5,'#2a3350')}
+  }},
+  {name:'Garland',b:[73,226,214,24],note:'Garland hung. Nice and even.',draw(m){
+    ctx.strokeStyle=GREEN;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(78,233);
+    for(let i=0;i<6;i++)ctx.quadraticCurveTo(95.5+34*i,250,112+34*i,233);
+    ctx.stroke();
+    for(let i=0;i<=6;i++)bow(78+34*i,233,4.5);
+  }},
+  {name:'Window candles',b:[93,260,174,49],note:'Candles in the windows. The lights are on at last.',draw(m){
+    for(const x of [95,220]){
+      box(x+2,264,41,41,'#ffd98a');line(x+22.5,262,x+22.5,307,WHITE,2);line(x,284.5,x+45,284.5,WHITE,2);
+      for(const cx of [x+11,x+34]){box(cx-2,292,4,12,'#fff6e0');glow(cx,288,3,'#ffb347',tw(m.now,cx),10)}
+    }
+  }},
+  {name:'Window boxes',b:[91,305,178,18],note:'Holly and bows under the windows.',draw(m){
+    for(const x of [95,220]){
+      ctx.fillStyle=GREEN;ctx.beginPath();ctx.ellipse(x+22.5,312,27,6,0,0,7);ctx.fill();
+      dot(x+6,311,2,RED);dot(x+39,311,2,RED);bow(x+22.5,312,6);
+    }
+  }},
+  {name:'Candy canes',b:[136,340,88,40],note:'Candy canes by the front step.',draw(m){
+    for(const [x,d] of [[146,1],[214,-1]]){
+      const p=()=>{ctx.beginPath();ctx.moveTo(x,380);ctx.lineTo(x,352);ctx.arc(x+6*d,352,6,d>0?Math.PI:0,d>0?0:Math.PI,d<0)};
+      ctx.lineCap='round';ctx.lineWidth=5.5;ctx.strokeStyle=WHITE;p();ctx.stroke();
+      ctx.lineCap='butt';ctx.strokeStyle=RED;ctx.setLineDash([4,5]);p();ctx.stroke();ctx.setLineDash([]);
+    }
+  }},
+  {name:'Welcome mat',b:[154,371,52,11],note:'Welcome mat down. Boots off, everybody.',draw(m){
+    box(156,373,48,8,RED);box(160,376,40,2,WHITE);
+  }},
+  {name:'Presents',b:[88,338,52,42],note:'Presents stacked. Hide the receipts.',draw(m){
+    box(92,356,26,24,RED);box(103,356,4,24,GOLD);box(92,366,26,4,GOLD);
+    box(116,362,22,18,GREEN);box(125,362,4,18,WHITE);
+    box(100,342,18,14,GOLD);box(107,342,4,14,RED);bow(109,341,4);
+  }},
+  {name:'Christmas tree',b:[-10,290,68,90],note:'Tree is up in the yard.',draw(m){
+    box(20,366,8,14,'#7b4a2e');
+    ctx.fillStyle='#1c7a52';
+    for(const t of [[[24,292],[2,330],[46,330]],[[24,312],[-4,352],[52,352]],[[24,332],[-9,372],[57,372]]]){path(t);ctx.fill()}
+    ctx.strokeStyle=WHITE;ctx.lineWidth=3;ctx.lineCap='round';
+    for(const [a,b,c] of [[10,326,22],[34,330,44],[4,348,18],[32,351,50],[-2,369,16],[30,370,54]]){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,b);ctx.stroke()}
+  }},
+  {name:'Tree lights',b:[-8,278,64,96],note:'Tree lights on. Only one strand was tangled.',draw(m){
+    [[24,306],[14,322],[33,320],[8,340],[24,338],[40,343],[2,360],[18,358],[34,362],[48,362]].forEach(([x,y],i)=>glow(x,y,3,BULBS[i%4],tw(m.now,i)));
+    ctx.save();ctx.shadowColor=GOLD;ctx.shadowBlur=14*dpr;ctx.fillStyle=GOLD;star(24,288,9,4);ctx.fill();ctx.restore();
+  }},
+  {name:'Snowman',b:[311,294,48,86],note:'Snowman built. He is not staying past March.',draw(m){
+    dot(335,362,19,WHITE);dot(335,335,13.5,WHITE);dot(335,315,10,WHITE);
+    ctx.strokeStyle='#b9c7e6';ctx.lineWidth=1.2;for(const [y,r] of [[362,19],[335,13.5],[315,10]]){ctx.beginPath();ctx.arc(335,y,r,0,7);ctx.stroke()}
+    box(325,322,20,5,RED);box(340,324,5,13,RED);
+    dot(331.5,312,1.4,'#1a2340');dot(338.5,312,1.4,'#1a2340');
+    ctx.fillStyle='#ff8c3a';path([[335,315],[346,317.5],[335,319]]);ctx.fill();
+    dot(335,333,1.5,'#1a2340');dot(335,342,1.5,'#1a2340');
+    box(325,305,20,3,'#1a2340');box(328.5,295,13,11,'#1a2340');box(328.5,302,13,2.5,RED);
+  }},
+  {name:'Nursery night-light',b:[162,178,36,36],note:'A star in the nursery window, for the newest guest.',draw(m){
+    dot(180,196,13.5,'#ffe6a8');
+    ctx.save();ctx.shadowColor=GOLD;ctx.shadowBlur=10*dpr;ctx.fillStyle='#ffb347';star(180,196,8,3.6);ctx.fill();ctx.restore();
+  }},
+  {name:'Santa hat',b:[226,114,38,36],note:'Santa hat on the chimney, so he knows where to land.',draw(m){
+    ctx.fillStyle=RED;path([[231,146],[259,146],[251,120]]);ctx.fill();
+    box(228,142,34,7,WHITE);dot(252,119,4.5,WHITE);
+  }},
+  {name:'Roof lights',b:[52,138,256,104],note:'Roof lights strung, and nobody fell off the ladder.',draw(m){
+    ctx.strokeStyle='#2a3350';ctx.lineWidth=1.5;path([[57,237],[180,148],[303,237]],false);ctx.stroke();
+    for(let i=0;i<16;i++){
+      const left=i<8,t=((left?i:i-8)+.5)/8;
+      const x=left?55+125*t:180+125*t,y=(left?230-90*t:140+90*t)+10;
+      glow(x,y,4.3,BULBS[i%4],tw(m.now,i)*(.8+.2*(m.lit||0)),14);
+    }
+  }},
+  {name:'Rooftop star',b:[160,96,40,46],note:'Star on top. The whole street can see it.',draw(m){
+    line(180,142,180,126,'#c9d3ea',3);
+    const k=m.lit||0;
+    if(k>0){ctx.save();ctx.globalAlpha*=.5*k;ctx.strokeStyle=GOLD;ctx.lineWidth=2;for(let i=0;i<12;i++){const a=i*Math.PI/6+m.now/1800,r1=20,r2=30+8*Math.sin(m.now/300+i);ctx.beginPath();ctx.moveTo(180+Math.cos(a)*r1,114+Math.sin(a)*r1);ctx.lineTo(180+Math.cos(a)*r2,114+Math.sin(a)*r2);ctx.stroke()}ctx.restore()}
+    ctx.save();ctx.shadowColor=GOLD;ctx.shadowBlur=(16+16*k)*dpr;ctx.fillStyle=GOLD;star(180,114,16,7);ctx.fill();ctx.restore();
+  }}
+];
+
+const MISS=['Crooked. Here it comes again.','That one landed in the snow.','Close, but the family would notice.','The ladder wobbled. Try again.'];
+const AMP=80;
+let idx=0,phase='intro',t0=0,off=0,cur=AMP,misses=0,doneAt=0,missN=0,startAt=0,lastBurst=0;
+const sparks=[],flakes=[],stars=[];
+for(let i=0;i<70;i++)flakes.push({x:Math.random(),y:Math.random(),r:.9+Math.random()*2.1,v:.025+Math.random()*.05,w:Math.random()*6});
+for(let i=0;i<40;i++)stars.push({x:Math.random(),y:Math.random()*.6,r:.5+Math.random()*1,w:Math.random()*6});
+
+const $=id=>document.getElementById(id);
+function say(t){$('msg').textContent=t}
+function hud(){
+  $('n').textContent=idx;
+  $('piece').textContent=phase==='done'?'Ready for guests':phase==='intro'?'Not ready yet':'Next: '+P[idx].name;
+  [...$('punch').children].forEach((li,k)=>{li.className=k<idx?'ok':(k===idx&&phase!=='intro'?'now':'')});
+}
+function period(){return Math.max(2300,3000-idx*50)}
+function begin(){
+  if(phase!=='intro')return;
+  $('intro').hidden=true;phase='in';t0=startAt=performance.now();
+  say('First up, the wreath. Tap when it lines up with the door.');hud();
+}
+function drop(){
+  if(phase==='intro'){begin();return}
+  if(phase!=='swing')return;
+  off=cur;
+  if(Math.abs(off)<=22+Math.min(misses,3)*8){phase='drop'}
+  else{phase='miss';misses++;say(MISS[missN++%MISS.length])}
+  t0=performance.now();
+}
+function burst(x,y,n,now,col){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=40+Math.random()*100;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:now,c:col||BULBS[i%4]})}}
+function place(now){
+  const p=P[idx];
+  burst(p.b[0]+p.b[2]/2,p.b[1]+p.b[3]/2,18,now);
+  say(p.note);idx++;misses=0;
+  if(idx>=P.length){
+    phase='done';doneAt=now;
+    const s=Math.max(1,Math.round((now-startAt)/1000));
+    $('time').textContent='Ready for guests in '+(s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s+' seconds');
+    setTimeout(showReveal,2200);
+  }else{phase='pause';t0=now}
+  hud();
+}
+function showReveal(){
+  if(phase!=='done')return;
+  $('controls').hidden=true;$('reveal').hidden=false;
+}
+function reset(){
+  idx=0;phase='in';misses=0;t0=startAt=performance.now();
+  $('reveal').hidden=true;$('controls').hidden=false;
+  say('Round two. Start with the wreath.');hud();
+}
+
+function frame(now){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const lit=phase==='done'?Math.min(1,(now-doneAt)/1500):0;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#081028');g.addColorStop(1,lit>0?'#24407c':'#16295a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const s of stars){ctx.globalAlpha=.35+.45*Math.abs(Math.sin(now/900+s.w));dot(s.x*W,s.y*H,s.r,WHITE)}
+  ctx.globalAlpha=1;
+
+  ctx.setTransform(dpr*S,0,0,dpr*S,dpr*ox,dpr*oy);
+  house();
+  for(let i=0;i<idx;i++){ctx.save();P[i].draw({lit,now});ctx.restore()}
+
+  let landed=false;
+  if(phase==='pause'){if(now-t0>550){phase='in';t0=now}}
+  else if(phase!=='done'&&phase!=='intro'){
+    const p=P[idx],b=p.b,hov=12-b[1],cx=b[0]+b[2]/2;
+    ctx.save();ctx.globalAlpha=.3;p.draw({now});ctx.restore();
+    ctx.save();ctx.setLineDash([5,6]);ctx.strokeStyle=GOLD;ctx.lineWidth=2;ctx.strokeRect(b[0]-4,b[1]-4,b[2]+8,b[3]+8);ctx.restore();
+    let dx,dy,rot=0;
+    if(phase==='in'){const k=Math.min(1,(now-t0)/700);dx=AMP;dy=hov-170*(1-k)*(1-k);line(cx+dx,-80,cx+dx,b[1]+dy+2,'rgba(244,248,255,.55)',1.2);if(k>=1){phase='swing';t0=now}}
+    else if(phase==='swing'){dx=AMP*Math.cos((now-t0)/period()*6.2832);dy=hov;cur=dx;line(cx+dx,-80,cx+dx,b[1]+dy+2,'rgba(244,248,255,.55)',1.2)}
+    else if(phase==='drop'){const k=Math.min(1,(now-t0)/360);dx=off*(1-k);dy=hov*(1-k*k);if(k>=1)landed=true}
+    else{const k=(now-t0)/750;dx=off*(1+.5*k);dy=hov+800*k*k;rot=k*(off>0?1:-1);if(k>=1){phase='in';t0=now}}
+    ctx.save();ctx.translate(dx,dy);
+    if(rot){ctx.translate(cx,b[1]+b[3]/2);ctx.rotate(rot);ctx.translate(-cx,-b[1]-b[3]/2)}
+    p.draw({now});
+    ctx.restore();
+  }
+  if(phase==='done'&&now-doneAt<4200&&now-lastBurst>320){lastBurst=now;burst(40+Math.random()*280,90+Math.random()*120,14,now)}
+  for(let i=sparks.length-1;i>=0;i--){
+    const s=sparks[i],k=(now-s.t)/700;
+    if(k>=1){sparks.splice(i,1);continue}
+    ctx.globalAlpha=1-k;dot(s.x+s.vx*k*.7,s.y+s.vy*k*.7+110*k*k,2.4,s.c);
+  }
+  ctx.globalAlpha=1;
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='rgba(244,248,255,.85)';
+  for(const f of flakes){
+    f.y+=f.v/60*(1.2+lit);if(f.y>1.02){f.y=-.02;f.x=Math.random()}
+    ctx.beginPath();ctx.arc(f.x*W+Math.sin(now/1400+f.w)*8,f.y*H,f.r,0,7);ctx.fill();
+  }
+  if(landed)place(now);
+  requestAnimationFrame(frame);
+}
+
+$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button')||phase==='intro')return;e.preventDefault();drop()});
+$('go').addEventListener('click',begin);
+$('drop').addEventListener('click',drop);
+$('again').addEventListener('click',reset);
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.tagName!=='BUTTON'){e.preventDefault();drop()}});
+new ResizeObserver(fit).observe(cv);
+addEventListener('resize',fit);
+
+function start(d){
+  fit();
+  idx=Math.max(0,Math.min(P.length,(d&&d.idx)|0));
+  t0=startAt=performance.now();
+  if(idx>=P.length){phase='done';doneAt=t0-5000;$('intro').hidden=true;showReveal()}
+  else if(idx>0){phase='in';$('intro').hidden=true}
+  hud();
+  requestAnimationFrame(frame);
+}
+start({});
+</script>
+</body>
+</html>
